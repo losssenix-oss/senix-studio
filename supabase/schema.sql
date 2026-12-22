@@ -51,7 +51,7 @@ as $$
 $$;
 
 revoke all on function public.is_senix_admin() from public;
-grant execute on function public.is_senix_admin() to authenticated;
+grant execute on function public.is_senix_admin() to anon, authenticated;
 
 -- Retire les anciennes politiques, notamment celle qui autorisait
 -- TOUS les utilisateurs authentifiés à modifier les projets.

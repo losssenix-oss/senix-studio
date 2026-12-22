@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Portfolio de Senix — projets, design et développement web.">
+  <meta name="theme-color" content="#101010">
+  <title>SENIX — Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="Senix, accueil">SENIX<span>®</span></a>
+    <button class="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="#about">À propos</a><a href="#skills">Compétences</a><a href="#projects">Projets</a><a href="#contact" class="nav-contact">Me contacter <span>↗</span></a>
+    </nav>
+  </header>
+
+  <main id="home">
+    <section class="hero section-wrap">
+      <div class="eyebrow"><span class="status-dot"></span> PORTFOLIO PERSONNEL <span class="eyebrow-year">— 2026</span></div>
+      <h1>Je transforme<br>les idées en <span class="outline-text">expériences.</span></h1>
+      <div class="hero-bottom">
+        <p class="hero-intro">Design, développement web et solutions numériques. Je conçois des expériences utiles, claires et pensées dans les détails.</p>
+        <a class="round-link" href="#projects" aria-label="Découvrir les projets">↓</a>
+      </div>
+      <div class="hero-index"><span>01 / 04</span><span>ABIDJAN, CI</span></div>
+    </section>
+
+    <section class="about-section section-wrap" id="about">
+      <div class="section-label"><span>01 — À PROPOS</span><span>QUI JE SUIS</span></div>
+      <div class="about-grid">
+        <h2>Curieux par nature.<br><span class="muted">Créatif par méthode.</span></h2>
+        <div class="about-copy"><p>Je m'intéresse à la manière dont le design et la technologie peuvent résoudre des problèmes concrets. J'aime apprendre, expérimenter et donner forme aux idées.</p><p>Ce portfolio rassemble les projets que je construis, les compétences que je développe et les idées que je souhaite explorer.</p></div>
+      </div>
+    </section>
+
+    <section class="skills-section section-wrap" id="skills">
+      <div class="section-label"><span>02 — SAVOIR-FAIRE</span><span>DOMAINES D'EXPLORATION</span></div>
+      <div class="skills-list">
+        <article><span class="skill-number">01</span><h3>Design web</h3><p>Interfaces, mise en page, identité visuelle et expérience utilisateur.</p><span class="skill-arrow">↗</span></article>
+        <article><span class="skill-number">02</span><h3>Développement web</h3><p>Sites vitrines et expériences web adaptées à leurs utilisateurs.</p><span class="skill-arrow">↗</span></article>
+        <article><span class="skill-number">03</span><h3>Création numérique</h3><p>Exploration créative, outils numériques et automatisation.</p><span class="skill-arrow">↗</span></article>
+      </div>
+    </section>
+
+    <section class="projects-section section-wrap" id="projects">
+      <div class="section-label"><span>03 — SÉLECTION</span><span>TRAVAUX & EXPÉRIMENTATIONS</span></div>
+      <div class="projects-heading"><h2>Projets<span class="accent">.</span></h2><span class="project-count" id="project-count">—</span></div>
+      <div class="project-grid" id="project-grid">
+        <div class="project-empty"><span class="empty-mark">✳</span><p>Les projets arrivent bientôt.</p><small>Les prochaines réalisations seront présentées ici.</small></div>
+      </div>
+    </section>
+
+    <section class="contact-section section-wrap" id="contact">
+      <div class="section-label"><span>04 — CONTACT</span><span>CRÉONS QUELQUE CHOSE</span></div>
+      <h2>Une idée en tête ?<br><span class="muted">Parlons-en.</span></h2>
+      <a class="contact-mail" href="mailto:hello@senix.studio">Entrer en contact <span>↗</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer"><a class="brand" href="#home">SENIX<span>®</span></a><span>Conçu avec intention.</span><span>© <span id="year"></span> SENIX</span></footer>
+</body>
+</html>

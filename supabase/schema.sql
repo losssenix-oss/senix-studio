@@ -32,7 +32,7 @@ create table if not exists public.senix_admins (
 );
 
 alter table public.senix_admins enable row level security;
-revoke all on table public.senix_admins from anon, authenticated;
+revoke all on table public.senix_admins from public, anon, authenticated;
 
 -- Fonction sécurisée utilisée par les politiques RLS.
 -- SECURITY DEFINER permet de vérifier la liste privée sans donner accès à cette table.
@@ -53,9 +53,27 @@ $$;
 revoke all on function public.is_senix_admin() from public;
 grant execute on function public.is_senix_admin() to anon, authenticated;
 
--- Retire les anciennes politiques, notamment celle qui autorisait
--- TOUS les utilisateurs authentifiés à modifier les projets.
-drop policy if exists "Authenticated users can manage projects" on public.projects;
+-- Retire toutes les politiques existantes sur projects avant de recréer
+-- une liste contrôlée. Cela évite qu'une ancienne politique permissive
+-- continue d'accorder des droits par combinaison (OR) avec les nouvelles.
+do $
+declare
+  policy_record record;
+begin
+  for policy_record in
+    select policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'projects'
+  loop
+    execute format('drop policy if exists %I on public.projects', policy_record.policyname);
+  end loop;
+end
+$;
+
+-- Droits SQL nécessaires aux opérations soumises ensuite aux règles RLS.
+grant select on table public.projects to anon, authenticated;
+grant insert, update, delete on table public.projects to authenticated;
 drop policy if exists "Public can read published projects" on public.projects;
 drop policy if exists "Public can read published projects or admin all" on public.projects;
 drop policy if exists "Only SENIX admin can read projects" on public.projects;

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://losssenix-oss.github.io/senix-studio/sitemap.xml

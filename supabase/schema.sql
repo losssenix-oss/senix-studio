@@ -34,9 +34,12 @@ create table if not exists public.senix_admins (
 alter table public.senix_admins enable row level security;
 revoke all on table public.senix_admins from public, anon, authenticated;
 
--- Fonction sécurisée utilisée par les politiques RLS.
--- SECURITY DEFINER permet de vérifier la liste privée sans donner accès à cette table.
-create or replace function public.is_senix_admin()
+-- Fonction SECURITY DEFINER dans un schéma non exposé par l'API.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.is_senix_admin()
 returns boolean
 language sql
 stable
@@ -50,8 +53,8 @@ as $$
   );
 $$;
 
-revoke all on function public.is_senix_admin() from public;
-grant execute on function public.is_senix_admin() to anon, authenticated;
+revoke all on function private.is_senix_admin() from public;
+grant execute on function private.is_senix_admin() to anon, authenticated;
 
 -- Retire toutes les politiques existantes sur projects avant de recréer
 -- une liste contrôlée. Cela évite qu'une ancienne politique permissive
@@ -74,34 +77,28 @@ $;
 -- Droits SQL nécessaires aux opérations soumises ensuite aux règles RLS.
 grant select on table public.projects to anon, authenticated;
 grant insert, update, delete on table public.projects to authenticated;
-drop policy if exists "Public can read published projects" on public.projects;
-drop policy if exists "Public can read published projects or admin all" on public.projects;
-drop policy if exists "Only SENIX admin can read projects" on public.projects;
-drop policy if exists "Only SENIX admin can insert projects" on public.projects;
-drop policy if exists "Only SENIX admin can update projects" on public.projects;
-drop policy if exists "Only SENIX admin can delete projects" on public.projects;
 
 -- Les visiteurs voient les projets publiés. L'administrateur voit aussi les brouillons.
 create policy "Public can read published projects or admin all"
 on public.projects for select
 to anon, authenticated
-using (published = true or (select public.is_senix_admin()));
+using (published = true or (select private.is_senix_admin()));
 
 create policy "Only SENIX admin can insert projects"
 on public.projects for insert
 to authenticated
-with check ((select public.is_senix_admin()));
+with check ((select private.is_senix_admin()));
 
 create policy "Only SENIX admin can update projects"
 on public.projects for update
 to authenticated
-using ((select public.is_senix_admin()))
-with check ((select public.is_senix_admin()));
+using ((select private.is_senix_admin()))
+with check ((select private.is_senix_admin()));
 
 create policy "Only SENIX admin can delete projects"
 on public.projects for delete
 to authenticated
-using ((select public.is_senix_admin()));
+using ((select private.is_senix_admin()));
 
 -- Stockage des images de projets.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -111,14 +108,7 @@ set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
-drop policy if exists "Public can view project images" on storage.objects;
-drop policy if exists "Authenticated users can upload project images" on storage.objects;
-drop policy if exists "Authenticated users can update project images" on storage.objects;
-drop policy if exists "Authenticated users can delete project images" on storage.objects;
-drop policy if exists "Only SENIX admin can upload project images" on storage.objects;
-drop policy if exists "Only SENIX admin can update project images" on storage.objects;
-drop policy if exists "Only SENIX admin can delete project images" on storage.objects;
-
+-- Le projet étant neuf, aucune politique antérieure project-images n'est attendue.
 -- Les images sont publiques en lecture pour apparaître sur le portfolio.
 create policy "Public can view project images"
 on storage.objects for select
@@ -131,7 +121,7 @@ on storage.objects for insert
 to authenticated
 with check (
   bucket_id = 'project-images'
-  and (select public.is_senix_admin())
+  and (select private.is_senix_admin())
 );
 
 create policy "Only SENIX admin can update project images"
@@ -139,11 +129,11 @@ on storage.objects for update
 to authenticated
 using (
   bucket_id = 'project-images'
-  and (select public.is_senix_admin())
+  and (select private.is_senix_admin())
 )
 with check (
   bucket_id = 'project-images'
-  and (select public.is_senix_admin())
+  and (select private.is_senix_admin())
 );
 
 create policy "Only SENIX admin can delete project images"
@@ -151,7 +141,7 @@ on storage.objects for delete
 to authenticated
 using (
   bucket_id = 'project-images'
-  and (select public.is_senix_admin())
+  and (select private.is_senix_admin())
 );
 
 -- ÉTAPE FINALE (à exécuter après avoir créé ton utilisateur Supabase) :

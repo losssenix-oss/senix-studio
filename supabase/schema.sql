@@ -1,6 +1,6 @@
 -- SENIX STUDIO — sécurité de l'administration
 -- Crée les tables, les règles RLS et le bucket d'images.
--- Après cette migration, crée un utilisateur dans Authentication > Users,
+-- Crée manuellement le compte administrateur dans Authentication > Users,
 -- désactive les inscriptions publiques, puis ajoute son UUID à senix_admins.
 -- Ne mets jamais une clé service_role dans le navigateur.
 
@@ -25,7 +25,7 @@ create table if not exists public.senix_admins (
 alter table public.senix_admins enable row level security;
 revoke all on table public.senix_admins from public, anon, authenticated;
 
--- Helper SECURITY DEFINER dans un schéma non exposé par l'API.
+-- Fonction interne : seul le serveur de politiques RLS l'utilise pour vérifier l'UUID connecté.
 create schema if not exists private;
 revoke all on schema private from public;
 grant usage on schema private to anon, authenticated;
@@ -44,6 +44,20 @@ as $$
 $$;
 revoke all on function private.is_senix_admin() from public;
 grant execute on function private.is_senix_admin() to anon, authenticated;
+
+-- Fonction de vérification utilisée par l'interface d'administration.
+-- SECURITY INVOKER : elle ne possède pas de privilèges supplémentaires.
+create or replace function public.is_senix_admin()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.is_senix_admin();
+$$;
+revoke all on function public.is_senix_admin() from public, anon;
+grant execute on function public.is_senix_admin() to authenticated;
 
 grant select on table public.projects to anon, authenticated;
 grant insert, update, delete on table public.projects to authenticated;
@@ -97,5 +111,4 @@ on storage.objects for delete
 to authenticated
 using (bucket_id = 'project-images' and (select private.is_senix_admin()));
 
--- Étape admin, après création du compte :
--- INSERT INTO public.senix_admins (user_id) VALUES ('UUID_ADMIN_REEL');
+-- Après création du compte : INSERT INTO public.senix_admins (user_id) VALUES ('UUID_ADMIN_REEL');

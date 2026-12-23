@@ -98,6 +98,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       };
       const file = document.querySelector("#image").files[0];
       if (file) {
+        const allowedImageTypes = ["image/png", "image/jpeg", "image/webp"];
+        if (!allowedImageTypes.includes(file.type)) {
+          throw new Error("Format d'image non accepté. Choisis une image PNG, JPG ou WEBP.");
+        }
         if (file.size > 5 * 1024 * 1024) throw new Error("L'image doit faire moins de 5 Mo.");
         const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]/g,"-");
         const path = Date.now() + "-" + safeName;

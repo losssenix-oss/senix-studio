@@ -8,19 +8,36 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   nav?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => nav.classList.remove("open")));
   document.querySelector("#year").textContent = new Date().getFullYear();
+
+  const projectDialog = document.querySelector("#project-dialog");
+  document.querySelector("#dialog-close")?.addEventListener("click", () => projectDialog.close());
+  projectDialog?.addEventListener("click", event => {
+    if (event.target === projectDialog) projectDialog.close();
+  });
   loadProjects();
 });
 
 async function loadProjects() {
   const grid = document.querySelector("#project-grid");
   const count = document.querySelector("#project-count");
-  if (!window.supabaseClient) return;
+  if (!window.supabaseClient) {
+    grid.innerHTML = '<p class="project-status">Les projets ne sont pas disponibles pour le moment.</p>';
+    return;
+  }
+  grid.innerHTML = '<p class="project-status">Chargement des projets...</p>';
   const { data, error } = await window.supabaseClient.from("projects")
     .select("id,title,description,category,image_url,project_url,created_at")
     .eq("published", true).order("created_at", { ascending: false });
-  if (error) { console.error("Chargement des projets impossible :", error.message); return; }
+  if (error) {
+    console.error("Chargement des projets impossible :", error.message);
+    grid.innerHTML = '<p class="project-status">Impossible de charger les projets. Réessaie dans un instant.</p>';
+    return;
+  }
   count.textContent = String(data.length).padStart(2, "0");
-  if (!data.length) return;
+  if (!data.length) {
+    grid.innerHTML = '<div class="project-empty"><span class="empty-mark">✳</span><p>Aucun projet publié pour le moment.</p><small>Les prochaines réalisations seront présentées ici.</small></div>';
+    return;
+  }
   grid.innerHTML = data.map(project => {
     const image = project.image_url
       ? '<img class="project-image" src="' + escapeHTML(project.image_url) + '" alt="' + escapeHTML(project.title) + '" loading="lazy">'
@@ -51,8 +68,9 @@ function openProjectDialog(project) {
   media.innerHTML = project.image_url
     ? '<img src="' + escapeHTML(project.image_url) + '" alt="' + escapeHTML(project.title) + '">'
     : '<div class="dialog-placeholder">SENIX <span>✳</span></div>';
-  if (project.project_url) {
-    demo.href = project.project_url;
+  const safeDemoUrl = getSafeHttpUrl(project.project_url);
+  if (safeDemoUrl) {
+    demo.href = safeDemoUrl;
     demo.hidden = false;
     noDemo.hidden = true;
   } else {
@@ -64,4 +82,14 @@ function openProjectDialog(project) {
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+
+function getSafeHttpUrl(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
 }

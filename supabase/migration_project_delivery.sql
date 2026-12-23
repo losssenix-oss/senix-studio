@@ -12,7 +12,7 @@ alter table public.projects add constraint projects_delivery_type_check check (d
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) values ('project-files','project-files',true,52428800,null)
 on conflict (id) do update set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 drop policy if exists "Public can download project files" on storage.objects;
-create policy "Public can download project files" on storage.objects for select to anon,authenticated using (bucket_id='project-files');
+-- Les objets du bucket public sont téléchargeables par URL sans politique SELECT globale (qui autoriserait aussi le listage).
 drop policy if exists "Only SENIX admin can upload project files" on storage.objects;
 create policy "Only SENIX admin can upload project files" on storage.objects for insert to authenticated with check (bucket_id='project-files' and (select private.is_senix_admin()));
 drop policy if exists "Only SENIX admin can update project files" on storage.objects;

@@ -43,7 +43,7 @@ function openProjectDialog(project) {
   demo.hidden = true; download.hidden = true; noDemo.hidden = true;
   if (project.delivery_type === "download") {
     const fileUrl = getSafeHttpUrl(project.download_url);
-    if (fileUrl) { download.href = fileUrl; download.setAttribute("download", project.file_name || ""); download.hidden = false; }
+    if (fileUrl) { const forcedDownload = new URL(fileUrl); forcedDownload.searchParams.set("download", project.file_name || ""); download.href = forcedDownload.href; download.setAttribute("download", project.file_name || ""); download.hidden = false; }
     else { noDemo.textContent = "Le fichier téléchargeable n'est pas encore disponible."; noDemo.hidden = false; }
   } else {
     const safeDemoUrl = getSafeHttpUrl(project.project_url);

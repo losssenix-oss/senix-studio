@@ -44,6 +44,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelector("#title").value = project?.title || "";
     document.querySelector("#category").value = project?.category || "Design web";
     document.querySelector("#description").value = project?.description || "";
+    document.querySelector("#technologies").value = (project?.technologies || []).join(", ");
+    document.querySelector("#status").value = project?.status || "Terminé";
     document.querySelector("#project-url").value = project?.project_url || "";
     document.querySelector("#published").checked = project ? project.published : true;
     formPanel.hidden = false;
@@ -69,7 +71,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? '<img class="admin-thumb" src="' + escapeHTML(p.image_url) + '" alt="">'
         : '<div class="admin-thumb admin-thumb-empty">✳</div>';
       return '<article class="admin-project">' + image + '<div><h3>' + title + '</h3><p>' +
-        escapeHTML(p.category || "Projet") + ' · ' + (p.published ? "Publié" : "Brouillon") +
+        escapeHTML(p.category || "Projet") + ' · ' + escapeHTML(p.status || "Terminé") + ' · ' + (p.published ? "Publié" : "Brouillon") + '<br><span class="admin-tech-list">' + escapeHTML((p.technologies || []).join(" · ")) + '</span>' +
         '</p></div><div class="admin-project-actions"><button class="small-action" data-edit="' +
         p.id + '">Modifier</button><button class="small-action delete" data-delete="' +
         p.id + '">Supprimer</button></div></article>';
@@ -93,6 +95,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         title: document.querySelector("#title").value.trim(),
         category: document.querySelector("#category").value,
         description: document.querySelector("#description").value.trim(),
+        technologies: document.querySelector("#technologies").value.split(",").map(item => item.trim()).filter(Boolean).slice(0, 12),
+        status: document.querySelector("#status").value,
         project_url: document.querySelector("#project-url").value.trim() || null,
         published: document.querySelector("#published").checked
       };

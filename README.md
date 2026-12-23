@@ -54,7 +54,7 @@ Dans l’administration, choisis « Projet en ligne » puis colle le lien de par
 
 Pour proposer aussi le téléchargement, exporte le design depuis Canva (par exemple en PDF, PNG ou JPG), puis ajoute le fichier avec le type « Fichier téléchargeable ». SENIX STUDIO ne copie pas le document source Canva et ne se connecte pas au compte Canva : l’aperçu dépend du lien de partage et de la prise en charge de l’intégration par Canva.
 
-La colonne `embed_url` est ajoutée par la migration `supabase/migration_external_project_import.sql`.
+La colonne `embed_url` est ajoutée par la migration `supabase/migration_external_project_import.sql`. Exécute cette migration dans Supabase SQL Editor après le déploiement du code, avant d’enregistrer des projets Canva.
 
 ## Vérification locale
 

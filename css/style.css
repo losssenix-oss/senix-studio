@@ -81,3 +81,53 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Palette premium SENIX STUDIO — bleu nuit, ivoire et champagne */
+:root{
+  --bg:#F5F3EE;
+  --panel:#FCFBF8;
+  --text:#14283F;
+  --muted:#66717E;
+  --line:#DEDAD1;
+  --accent:#8A6A3F;
+}
+body{background:var(--bg);color:var(--text)}
+.main-nav{color:#46566A}
+.main-nav a:hover,.brand span,.nav-contact span,.skill-arrow,.accent,
+.contact-mail span,.empty-mark,.dialog-category{color:var(--accent)}
+.nav-contact{border-color:#C9C1B4}
+.hero-intro,.about-copy{color:#586575}
+.outline-text{-webkit-text-stroke:1px #8290A0}
+.status-dot{background:#B89A69;box-shadow:0 0 12px #B89A6955}
+.round-link{border-color:#BDB5A8}
+.round-link:hover{background:var(--text);color:#F5F3EE;border-color:var(--text)}
+.skills-list,.skills-list article{border-color:var(--line)}
+.skills-list p,.project-info p,.dialog-content>p{color:var(--muted)}
+.project-card{background:var(--panel);border-color:var(--line);box-shadow:0 5px 22px #14283F0A}
+.project-card:hover{border-color:#B89A69;box-shadow:0 18px 40px #14283F18}
+.project-image{background:#EAE6DE}
+.project-placeholder{background:linear-gradient(135deg,#EAE6DE,#F8F6F1);color:var(--accent)}
+.project-empty{border-color:#C9C1B4}
+.project-empty p{color:var(--text)}
+.project-details-button{border-color:#C9C1B4;color:var(--text)}
+.project-details-button:hover{background:var(--text);border-color:var(--text);color:#F5F3EE}
+.project-details-button span{color:var(--accent)}
+.project-details-button:hover span{color:#F5F3EE}
+.project-dialog{background:var(--panel);color:var(--text);border-color:var(--line)}
+.project-dialog::backdrop{background:rgba(15,30,48,.58)}
+.dialog-media{background:#EAE6DE}
+.dialog-placeholder{color:var(--accent)}
+.dialog-close{background:var(--panel);color:var(--text);border-color:#C9C1B4}
+.dialog-close:hover{border-color:var(--accent);color:var(--accent)}
+.dialog-demo{background:var(--text);color:#F5F3EE}
+.dialog-demo:hover{background:#29435F}
+.dialog-no-demo{color:var(--muted)}
+.contact-mail{border-color:#BDB5A8}
+.site-footer{border-color:var(--line);color:var(--muted)}
+.site-footer .brand{color:var(--text)}
+.project-technologies span{border-color:#DEDAD1;background:#F1EEE7;color:#5C4932}
+.dialog-content .dialog-technologies{color:#5C4932}
+@media(max-width:760px){
+  .main-nav{background:var(--panel);border-color:var(--line)}
+}

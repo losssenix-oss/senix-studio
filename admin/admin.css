@@ -208,3 +208,8 @@
 @media(max-width:850px){.admin-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.admin-toolbar{grid-template-columns:1fr}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Ajustements des statistiques et des contrôles natifs */
+.admin-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.project-form select{color-scheme:dark}
+@media(max-width:760px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

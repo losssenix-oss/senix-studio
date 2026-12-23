@@ -55,3 +55,10 @@ body{background:var(--bg);color:var(--text)}
 @media(max-width:760px){
   .main-nav{background:#fff;border-color:var(--line)}
 }
+
+
+/* Technologies et état des projets */
+.project-technologies{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.project-technologies span{padding:6px 9px;border:1px solid #dbe5f2;border-radius:20px;background:#f3f7ff;color:#315a9b;font:9px var(--mono)}
+.dialog-content .dialog-technologies{margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:#315a9b}
+.admin-tech-list{display:inline-block;margin-top:6px;color:#71829b;font:9px var(--mono)}

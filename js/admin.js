@@ -96,6 +96,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         project_url: document.querySelector("#project-url").value.trim() || null,
         published: document.querySelector("#published").checked
       };
+      if (payload.project_url) {
+        let demoUrl;
+        try { demoUrl = new URL(payload.project_url); } catch { throw new Error("Le lien de démonstration n'est pas une adresse valide."); }
+        if (!["https:", "http:"].includes(demoUrl.protocol)) throw new Error("Le lien doit commencer par https:// ou http://.");
+        payload.project_url = demoUrl.href;
+      }
       const file = document.querySelector("#image").files[0];
       if (file) {
         const allowedImageTypes = ["image/png", "image/jpeg", "image/webp"];

@@ -1,35 +1,129 @@
 document.addEventListener("DOMContentLoaded", async () => {
   const client = window.supabaseClient;
-  const $ = selector => document.querySelector(selector);
-  const notice = $("#notice"), formPanel = $("#project-form-panel"), form = $("#project-form");
-  let projects = [], activeFilter = "all";
-  if (!client) { showNotice("Configure Supabase dans js/supabase.js avant d'utiliser l'administration.", true); $("#admin-project-list").innerHTML = ""; return; }
-  const { data: { session } } = await client.auth.getSession();
-  if (!session) { window.location.href = "login.html"; return; }
-  const { data: isAdmin, error: adminCheckError } = await client.rpc("is_senix_admin");
-  if (adminCheckError || isAdmin !== true) { await client.auth.signOut(); window.location.href = "login.html"; return; }
+  const $ = (selector) => document.querySelector(selector);
+  const notice = $("#notice");
+  const formPanel = $("#project-form-panel");
+  const form = $("#project-form");
+  const saveButton = $("#save-project");
+  const MAX_FILE_SIZE = 50 * 1024 * 1024;
+  const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+  const DOWNLOAD_TYPES = {
+    pdf: "application/pdf",
+    zip: "application/zip",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+    txt: "text/plain",
+    csv: "text/csv",
+    json: "application/json",
+    md: "text/markdown",
+    html: "text/html",
+    htm: "text/html",
+    css: "text/css",
+    js: "text/javascript",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xls: "application/vnd.ms-excel",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ppt: "application/vnd.ms-powerpoint",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  };
+  let projects = [];
+  let activeFilter = "all";
 
-  $("#logout-button").addEventListener("click", async () => { await client.auth.signOut(); window.location.href = "login.html"; });
+  if (!client) {
+    showNotice("Supabase n'est pas configuré. Vérifie js/supabase.js.", true);
+    $("#admin-project-list").replaceChildren();
+    return;
+  }
+
+  try {
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      window.location.replace("login.html");
+      return;
+    }
+
+    const { data: userData, error: userError } = await client.auth.getUser();
+    if (userError || !userData.user) {
+      await client.auth.signOut();
+      window.location.replace("login.html");
+      return;
+    }
+
+    const { data: isAdmin, error: adminError } = await client.rpc("is_senix_admin");
+    if (adminError || isAdmin !== true) {
+      await client.auth.signOut();
+      window.location.replace("login.html");
+      return;
+    }
+  } catch (error) {
+    showNotice("Impossible de vérifier la session. Reconnecte-toi.", true);
+    console.error("Admin session check:", error);
+    return;
+  }
+
+  client.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") window.location.replace("login.html");
+  });
+
+  $("#logout-button").addEventListener("click", async () => {
+    const button = $("#logout-button");
+    button.disabled = true;
+    const { error } = await client.auth.signOut();
+    if (error) {
+      button.disabled = false;
+      showNotice("La déconnexion a échoué. Réessaie.", true);
+    } else {
+      window.location.replace("login.html");
+    }
+  });
+
   $("#new-project-button").addEventListener("click", () => openForm());
-  $("#cancel-form").addEventListener("click", () => { formPanel.hidden = true; });
+  $("#cancel-form").addEventListener("click", closeForm);
   $("#delivery-type").addEventListener("change", updateDeliveryFields);
   form.addEventListener("submit", saveProject);
-  document.querySelectorAll("[data-filter]").forEach(button => button.addEventListener("click", () => {
-    activeFilter = button.dataset.filter;
-    document.querySelectorAll("[data-filter]").forEach(item => item.classList.toggle("active", item === button));
-    renderProjects();
-  }));
+
+  document.querySelectorAll("[data-filter]").forEach((button) => {
+    button.addEventListener("click", () => {
+      activeFilter = button.dataset.filter;
+      document.querySelectorAll("[data-filter]").forEach((item) => {
+        item.classList.toggle("active", item === button);
+        item.setAttribute("aria-pressed", String(item === button));
+      });
+      renderProjects();
+    });
+  });
+
   await loadAdminProjects();
 
-  function showNotice(message, isError = false) { notice.textContent = message; notice.classList.toggle("error", isError); }
+  function showNotice(message, isError = false) {
+    notice.textContent = message;
+    notice.classList.toggle("error", isError);
+    notice.setAttribute("role", isError ? "alert" : "status");
+  }
+
+  function closeForm() {
+    formPanel.hidden = true;
+    form.reset();
+    $("#current-file").dataset.path = "";
+    $("#current-file").hidden = true;
+    $("#current-image").hidden = true;
+    updateDeliveryFields();
+  }
+
   function updateDeliveryFields() {
-    const type = $("#delivery-type").value, hasFile = Boolean($("#current-file").dataset.path);
+    const type = $("#delivery-type").value;
+    const hasFile = Boolean($("#current-file").dataset.path);
     $("#online-fields").hidden = type !== "online";
     $("#download-fields").hidden = type !== "download";
     $("#project-url").required = type === "online";
     $("#download-file").required = type === "download" && !hasFile;
     $("#file-required-mark").textContent = hasFile ? "(facultatif si tu conserves le fichier actuel)" : "*";
   }
+
   function openForm(project = null) {
     form.reset();
     $("#project-id").value = project?.id || "";
@@ -37,112 +131,282 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("#title").value = project?.title || "";
     $("#category").value = project?.category || "Design web";
     $("#description").value = project?.description || "";
-    $("#technologies").value = (project?.technologies || []).join(", ");
+    $("#technologies").value = Array.isArray(project?.technologies) ? project.technologies.join(", ") : "";
     $("#status").value = project?.status || "Terminé";
     $("#delivery-type").value = project?.delivery_type || "online";
     $("#project-url").value = project?.project_url || "";
-    $("#published").checked = project ? project.published : true;
+    $("#published").checked = project ? Boolean(project.published) : true;
     $("#current-file").hidden = !project?.file_path;
     $("#current-file").textContent = project?.file_name ? "Fichier actuel : " + project.file_name : "";
     $("#current-file").dataset.path = project?.file_path || "";
     $("#current-image").hidden = !project?.image_path;
     $("#current-image").textContent = project?.image_path ? "Image actuelle conservée si aucun nouveau fichier n'est choisi." : "";
     updateDeliveryFields();
+    showNotice("");
     formPanel.hidden = false;
     formPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    $("#title").focus();
   }
+
   async function loadAdminProjects() {
-    const { data, error } = await client.from("projects").select("*").order("created_at", { ascending: false });
-    if (error) { $("#admin-project-list").innerHTML = ""; showNotice("Impossible de charger les projets. Vérifie les règles SQL Supabase et applique la migration.", true); return; }
-    projects = data || [];
+    $("#admin-project-list").innerHTML = '<p class="loading-text">Chargement des projets…</p>';
+    const { data, error } = await client
+      .from("projects")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      projects = [];
+      $("#admin-project-list").replaceChildren();
+      $("#project-total").textContent = "Indisponible";
+      showNotice("Impossible de charger les projets. Vérifie la migration et les règles Supabase.", true);
+      console.error("Project loading:", error);
+      return;
+    }
+
+    projects = Array.isArray(data) ? data : [];
     $("#project-total").textContent = projects.length + " projet(s)";
     $("#stat-total").textContent = projects.length;
-    $("#stat-online").textContent = projects.filter(p => (p.delivery_type || "online") === "online").length;
-    $("#stat-download").textContent = projects.filter(p => p.delivery_type === "download").length;
-    $("#stat-published").textContent = projects.filter(p => p.published).length;
+    $("#stat-online").textContent = projects.filter((p) => (p.delivery_type || "online") === "online").length;
+    $("#stat-download").textContent = projects.filter((p) => p.delivery_type === "download").length;
+    $("#stat-published").textContent = projects.filter((p) => p.published).length;
     renderProjects();
   }
+
   function renderProjects() {
     const list = $("#admin-project-list");
-    const visible = projects.filter(p => activeFilter === "all" || (p.delivery_type || "online") === activeFilter);
-    if (!visible.length) { list.innerHTML = '<p class="loading-text">Aucun projet dans cette catégorie pour le moment.</p>'; return; }
-    list.innerHTML = visible.map(p => {
-      const image = p.image_url ? '<img class="admin-thumb" src="' + escapeHTML(p.image_url) + '" alt="">' : '<div class="admin-thumb admin-thumb-empty">✳</div>';
-      const type = p.delivery_type === "download" ? "Téléchargeable" : "En ligne";
-      const access = p.delivery_type === "download" ? escapeHTML(p.file_name || "Fichier non défini") : escapeHTML(p.project_url || "Lien non défini");
-      return '<article class="admin-project">' + image + '<div class="admin-project-info"><div class="admin-project-title-row"><h3>' + escapeHTML(p.title) + '</h3><span class="type-badge ' + (p.delivery_type === "download" ? "download" : "online") + '">' + type + '</span></div><p>' + escapeHTML(p.category || "Projet") + ' · ' + escapeHTML(p.status || "Terminé") + ' · ' + (p.published ? "Publié" : "Brouillon") + '<br><span class="admin-access-line">' + access + '</span></p></div><div class="admin-project-actions"><button class="small-action" data-edit="' + p.id + '">Modifier</button><button class="small-action delete" data-delete="' + p.id + '">Supprimer</button></div></article>';
+    const visible = projects.filter((project) => activeFilter === "all" || (project.delivery_type || "online") === activeFilter);
+
+    if (!visible.length) {
+      list.innerHTML = '<p class="loading-text">Aucun projet dans cette catégorie pour le moment.</p>';
+      return;
+    }
+
+    list.innerHTML = visible.map((project) => {
+      const imageUrl = getSafeHttpUrl(project.image_url);
+      const image = imageUrl
+        ? '<img class="admin-thumb" src="' + escapeHTML(imageUrl) + '" alt="" loading="lazy">'
+        : '<div class="admin-thumb admin-thumb-empty" aria-hidden="true">✳</div>';
+      const isDownload = project.delivery_type === "download";
+      const type = isDownload ? "Téléchargeable" : "En ligne";
+      const access = isDownload
+        ? escapeHTML(project.file_name || "Fichier non défini")
+        : escapeHTML(project.project_url || "Lien non défini");
+
+      return '<article class="admin-project">' + image +
+        '<div class="admin-project-info"><div class="admin-project-title-row"><h3>' + escapeHTML(project.title) +
+        '</h3><span class="type-badge ' + (isDownload ? "download" : "online") + '">' + type +
+        '</span></div><p>' + escapeHTML(project.category || "Projet") + " · " +
+        escapeHTML(project.status || "Terminé") + " · " + (project.published ? "Publié" : "Brouillon") +
+        '<br><span class="admin-access-line">' + access + '</span></p></div>' +
+        '<div class="admin-project-actions"><button class="small-action" type="button" data-edit="' +
+        escapeHTML(project.id) + '">Modifier</button><button class="small-action delete" type="button" data-delete="' +
+        escapeHTML(project.id) + '">Supprimer</button></div></article>';
     }).join("");
-    list.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => openForm(projects.find(p => p.id === button.dataset.edit))));
-    list.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => deleteProject(button.dataset.delete)));
+
+    list.querySelectorAll("[data-edit]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const project = projects.find((item) => item.id === button.dataset.edit);
+        if (project) openForm(project);
+      });
+    });
+    list.querySelectorAll("[data-delete]").forEach((button) => {
+      button.addEventListener("click", () => deleteProject(button.dataset.delete));
+    });
   }
+
+  function getDownloadMime(file) {
+    const extension = file.name.split(".").pop().toLowerCase();
+    const expectedMime = DOWNLOAD_TYPES[extension];
+    if (!expectedMime) throw new Error("Format non autorisé. Utilise PDF, ZIP, images, documents ou fichiers web.");
+    if (file.type && file.type !== expectedMime && !(extension === "zip" && file.type === "application/x-zip-compressed")) {
+      throw new Error("Le type réel du fichier ne correspond pas à son extension.");
+    }
+    return expectedMime;
+  }
+
+  function safeStoredName(originalName) {
+    const normalized = originalName.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    const cleaned = normalized.toLowerCase().replace(/[^a-z0-9._-]/g, "-").replace(/-+/g, "-").replace(/^[-.]+|[-.]+$/g, "").slice(-100);
+    return cleaned || "fichier";
+  }
+
+  async function removeObjects(bucket, paths) {
+    const validPaths = paths.filter(Boolean);
+    if (!validPaths.length) return null;
+    const { error } = await client.storage.from(bucket).remove(validPaths);
+    return error || null;
+  }
+
   async function saveProject(event) {
     event.preventDefault();
-    const button = $("#save-project");
-    button.disabled = true; button.textContent = "Enregistrement...";
-    let uploadedFilePath = null, uploadedImagePath = null;
+    saveButton.disabled = true;
+    saveButton.textContent = "Enregistrement…";
+
+    let uploadedFilePath = null;
+    let uploadedImagePath = null;
+
     try {
-      const id = $("#project-id").value, existing = projects.find(p => p.id === id), deliveryType = $("#delivery-type").value;
+      const id = $("#project-id").value;
+      const existing = projects.find((project) => project.id === id);
+      const deliveryType = $("#delivery-type").value;
       const payload = {
-        title: $("#title").value.trim(), category: $("#category").value, description: $("#description").value.trim(),
-        technologies: $("#technologies").value.split(",").map(item => item.trim()).filter(Boolean).slice(0, 12),
-        status: $("#status").value, delivery_type: deliveryType, project_url: null, download_url: null,
-        file_path: null, file_name: null, published: $("#published").checked, updated_at: new Date().toISOString()
+        title: $("#title").value.trim(),
+        category: $("#category").value,
+        description: $("#description").value.trim(),
+        technologies: $("#technologies").value.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 12),
+        status: $("#status").value,
+        delivery_type: deliveryType,
+        project_url: null,
+        download_url: null,
+        file_path: null,
+        file_name: null,
+        published: $("#published").checked,
+        updated_at: new Date().toISOString()
       };
+
+      if (!payload.title) throw new Error("Le titre du projet est obligatoire.");
+
       if (deliveryType === "online") {
         let url;
-        try { url = new URL($("#project-url").value.trim()); } catch { throw new Error("Ajoute une adresse web valide pour ce projet."); }
-        if (!["https:", "http:"].includes(url.protocol)) throw new Error("Le lien doit commencer par https:// ou http://.");
+        try {
+          url = new URL($("#project-url").value.trim());
+        } catch {
+          throw new Error("Ajoute une adresse web valide pour ce projet.");
+        }
+        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+          throw new Error("Le lien doit être une adresse HTTP(S) valide, sans identifiant intégré.");
+        }
         payload.project_url = url.href;
       } else {
-        payload.file_path = existing?.file_path || null;
-        payload.file_name = existing?.file_name || null;
-        payload.download_url = existing?.download_url || null;
+        payload.file_path = existing?.delivery_type === "download" ? existing.file_path : null;
+        payload.file_name = existing?.delivery_type === "download" ? existing.file_name : null;
+
         const file = $("#download-file").files[0];
         if (file) {
-          if (file.size > 50 * 1024 * 1024) throw new Error("Le fichier doit faire 50 Mo maximum.");
-          const safeName = file.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9._-]/g, "-").replace(/-+/g, "-");
-          uploadedFilePath = Date.now() + "-" + crypto.randomUUID() + "-" + safeName;
-          const { error } = await client.storage.from("project-files").upload(uploadedFilePath, file, { upsert: false, contentType: file.type || "application/octet-stream" });
+          if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
+            throw new Error("Le fichier doit peser entre 1 octet et 50 Mo.");
+          }
+          const mime = getDownloadMime(file);
+          uploadedFilePath = crypto.randomUUID() + "-" + safeStoredName(file.name);
+          const { error } = await client.storage.from("project-files").upload(uploadedFilePath, file, {
+            upsert: false,
+            contentType: mime,
+            cacheControl: "3600"
+          });
           if (error) throw error;
           payload.file_path = uploadedFilePath;
-          payload.file_name = file.name;
-          payload.download_url = client.storage.from("project-files").getPublicUrl(uploadedFilePath).data.publicUrl;
+          payload.file_name = file.name.slice(0, 180);
         }
-        if (!payload.file_path) throw new Error("Sélectionne le fichier que les visiteurs pourront télécharger.");
+
+        if (!payload.file_path) {
+          throw new Error("Sélectionne un fichier pour ce projet téléchargeable.");
+        }
       }
+
       const image = $("#image").files[0];
       if (image) {
-        if (!["image/png", "image/jpeg", "image/webp"].includes(image.type)) throw new Error("Image non acceptée. Choisis PNG, JPG ou WEBP.");
-        if (image.size > 5 * 1024 * 1024) throw new Error("L'image doit faire moins de 5 Mo.");
-        const safeImageName = image.name.toLowerCase().replace(/[^a-z0-9._-]/g, "-");
-        uploadedImagePath = Date.now() + "-" + crypto.randomUUID() + "-" + safeImageName;
-        const { error } = await client.storage.from("project-images").upload(uploadedImagePath, image, { upsert: false, contentType: image.type });
+        if (!["image/png", "image/jpeg", "image/webp"].includes(image.type)) {
+          throw new Error("Image non acceptée. Choisis PNG, JPG ou WEBP.");
+        }
+        if (image.size <= 0 || image.size > MAX_IMAGE_SIZE) {
+          throw new Error("L'image doit peser entre 1 octet et 5 Mo.");
+        }
+        uploadedImagePath = crypto.randomUUID() + "-" + safeStoredName(image.name);
+        const { error } = await client.storage.from("project-images").upload(uploadedImagePath, image, {
+          upsert: false,
+          contentType: image.type,
+          cacheControl: "3600"
+        });
         if (error) throw error;
-        payload.image_url = client.storage.from("project-images").getPublicUrl(uploadedImagePath).data.publicUrl;
         payload.image_path = uploadedImagePath;
-      } else if (existing) { payload.image_url = existing.image_url; payload.image_path = existing.image_path; }
+        payload.image_url = client.storage.from("project-images").getPublicUrl(uploadedImagePath).data.publicUrl;
+      } else if (existing) {
+        payload.image_url = existing.image_url;
+        payload.image_path = existing.image_path;
+      }
 
-      const result = id ? await client.from("projects").update(payload).eq("id", id) : await client.from("projects").insert(payload);
+      const result = id
+        ? await client.from("projects").update(payload).eq("id", id).select("id").single()
+        : await client.from("projects").insert(payload).select("id").single();
+
       if (result.error) throw result.error;
-      if (existing?.file_path && existing.file_path !== payload.file_path) await client.storage.from("project-files").remove([existing.file_path]);
-      if (existing?.image_path && existing.image_path !== payload.image_path) await client.storage.from("project-images").remove([existing.image_path]);
-      showNotice(id ? "Projet mis à jour." : "Projet ajouté.");
-      formPanel.hidden = true; form.reset(); await loadAdminProjects();
+      if (!result.data) throw new Error("Supabase n'a confirmé aucun enregistrement.");
+
+      const cleanupWarnings = [];
+      if (existing?.file_path && existing.file_path !== payload.file_path) {
+        const cleanupError = await removeObjects("project-files", [existing.file_path]);
+        if (cleanupError) cleanupWarnings.push("ancien fichier");
+      }
+      if (existing?.image_path && existing.image_path !== payload.image_path) {
+        const cleanupError = await removeObjects("project-images", [existing.image_path]);
+        if (cleanupError) cleanupWarnings.push("ancienne image");
+      }
+
+      closeForm();
+      await loadAdminProjects();
+      showNotice(cleanupWarnings.length
+        ? "Projet enregistré. Nettoyage à vérifier : " + cleanupWarnings.join(", ") + "."
+        : (id ? "Projet mis à jour." : "Projet ajouté."));
     } catch (error) {
-      if (uploadedFilePath) await client.storage.from("project-files").remove([uploadedFilePath]);
-      if (uploadedImagePath) await client.storage.from("project-images").remove([uploadedImagePath]);
-      showNotice(error.message || "Une erreur est survenue.", true);
-    } finally { button.disabled = false; button.innerHTML = 'Enregistrer le projet <span>↗</span>'; }
+      const cleanupWarnings = [];
+      if (uploadedFilePath) {
+        const cleanupError = await removeObjects("project-files", [uploadedFilePath]);
+        if (cleanupError) cleanupWarnings.push("fichier temporaire");
+      }
+      if (uploadedImagePath) {
+        const cleanupError = await removeObjects("project-images", [uploadedImagePath]);
+        if (cleanupError) cleanupWarnings.push("image temporaire");
+      }
+      showNotice((error?.message || "Une erreur est survenue.") +
+        (cleanupWarnings.length ? " Nettoyage incomplet : " + cleanupWarnings.join(", ") + "." : ""), true);
+      console.error("Save project:", error);
+    } finally {
+      saveButton.disabled = false;
+      saveButton.innerHTML = 'Enregistrer le projet <span>↗</span>';
+    }
   }
+
   async function deleteProject(id) {
-    if (!window.confirm("Supprimer définitivement ce projet et ses fichiers associés ?")) return;
-    const project = projects.find(p => p.id === id);
+    const project = projects.find((item) => item.id === id);
+    if (!project) return;
+    if (!window.confirm("Supprimer définitivement ce projet ? Ses fichiers associés seront également supprimés.")) return;
+
+    const deleteButtons = document.querySelectorAll("[data-delete]");
+    deleteButtons.forEach((button) => { button.disabled = true; });
+
     const { error } = await client.from("projects").delete().eq("id", id);
-    if (error) { showNotice("Suppression impossible : " + error.message, true); return; }
-    const removals = [];
-    if (project?.file_path) removals.push(client.storage.from("project-files").remove([project.file_path]));
-    if (project?.image_path) removals.push(client.storage.from("project-images").remove([project.image_path]));
-    await Promise.all(removals); showNotice("Projet et fichiers associés supprimés."); await loadAdminProjects();
+    if (error) {
+      deleteButtons.forEach((button) => { button.disabled = false; });
+      showNotice("Suppression impossible. Le projet est conservé : " + error.message, true);
+      return;
+    }
+
+    const cleanupErrors = [];
+    const fileError = await removeObjects("project-files", [project.file_path]);
+    const imageError = await removeObjects("project-images", [project.image_path]);
+    if (fileError) cleanupErrors.push("fichier");
+    if (imageError) cleanupErrors.push("image");
+
+    await loadAdminProjects();
+    showNotice(cleanupErrors.length
+      ? "Projet supprimé, mais le nettoyage du stockage a échoué pour : " + cleanupErrors.join(" et ") + "."
+      : "Projet et fichiers associés supprimés.");
   }
-  function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+  }
+
+  function getSafeHttpUrl(value) {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
 });

@@ -31,6 +31,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
   let projects = [];
   let activeFilter = "all";
+  let publicationFilter = "all";
+  let statusFilter = "all";
+  let searchTerm = "";
+  let sortOrder = "newest";
 
   if (!client) {
     showNotice("Supabase n'est pas configuré. Vérifie js/supabase.js.", true);
@@ -96,6 +100,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderProjects();
     });
   });
+
+  $("#project-search").addEventListener("input", (event) => { searchTerm = event.target.value.trim().toLocaleLowerCase("fr"); renderProjects(); });
+  $("#publication-filter").addEventListener("change", (event) => { publicationFilter = event.target.value; renderProjects(); });
+  $("#status-filter").addEventListener("change", (event) => { statusFilter = event.target.value; renderProjects(); });
+  $("#sort-projects").addEventListener("change", (event) => { sortOrder = event.target.value; renderProjects(); });
 
   await loadAdminProjects();
 
@@ -170,37 +179,56 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("#stat-online").textContent = projects.filter((p) => (p.delivery_type || "online") === "online").length;
     $("#stat-download").textContent = projects.filter((p) => p.delivery_type === "download").length;
     $("#stat-published").textContent = projects.filter((p) => p.published).length;
+    $("#stat-drafts").textContent = projects.filter((p) => !p.published).length;
     renderProjects();
   }
 
   function renderProjects() {
     const list = $("#admin-project-list");
-    const visible = projects.filter((project) => activeFilter === "all" || (project.delivery_type || "online") === activeFilter);
+    const visible = projects.filter((project) => {
+      const typeMatches = activeFilter === "all" || (project.delivery_type || "online") === activeFilter;
+      const publicationMatches = publicationFilter === "all" ||
+        (publicationFilter === "published" ? Boolean(project.published) : !project.published);
+      const statusMatches = statusFilter === "all" || (project.status || "Terminé") === statusFilter;
+      const searchable = [project.title, project.description, project.category,
+        ...(Array.isArray(project.technologies) ? project.technologies : [])]
+        .join(" ").toLocaleLowerCase("fr");
+      return typeMatches && publicationMatches && statusMatches &&
+        (!searchTerm || searchable.includes(searchTerm));
+    }).sort((a, b) => {
+      if (sortOrder === "title") return String(a.title || "").localeCompare(String(b.title || ""), "fr");
+      const delta = new Date(a.created_at || 0) - new Date(b.created_at || 0);
+      return sortOrder === "oldest" ? delta : -delta;
+    });
 
+    $("#project-total").textContent = visible.length + " / " + projects.length + " projet(s)";
     if (!visible.length) {
-      list.innerHTML = '<p class="loading-text">Aucun projet dans cette catégorie pour le moment.</p>';
+      list.innerHTML = '<div class="admin-empty-state">Aucun projet ne correspond à ces critères.</div>';
       return;
     }
 
     list.innerHTML = visible.map((project) => {
       const imageUrl = getSafeHttpUrl(project.image_url);
       const image = imageUrl
-        ? '<img class="admin-thumb" src="' + escapeHTML(imageUrl) + '" alt="" loading="lazy">'
+        ? '<img class="admin-thumb" src="' + escapeHTML(imageUrl) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
         : '<div class="admin-thumb admin-thumb-empty" aria-hidden="true">✳</div>';
       const isDownload = project.delivery_type === "download";
       const type = isDownload ? "Téléchargeable" : "En ligne";
       const access = isDownload
         ? escapeHTML(project.file_name || "Fichier non défini")
         : escapeHTML(project.project_url || "Lien non défini");
-
+      const technologies = Array.isArray(project.technologies) && project.technologies.length
+        ? '<span class="admin-tech-list">' + escapeHTML(project.technologies.join(" · ")) + '</span>' : "";
+      const publicationLabel = project.published ? "Dépublier" : "Publier";
       return '<article class="admin-project">' + image +
         '<div class="admin-project-info"><div class="admin-project-title-row"><h3>' + escapeHTML(project.title) +
         '</h3><span class="type-badge ' + (isDownload ? "download" : "online") + '">' + type +
-        '</span></div><p>' + escapeHTML(project.category || "Projet") + " · " +
-        escapeHTML(project.status || "Terminé") + " · " + (project.published ? "Publié" : "Brouillon") +
-        '<br><span class="admin-access-line">' + access + '</span></p></div>' +
-        '<div class="admin-project-actions"><button class="small-action" type="button" data-edit="' +
-        escapeHTML(project.id) + '">Modifier</button><button class="small-action delete" type="button" data-delete="' +
+        '</span><span class="type-badge ' + (project.published ? "download" : "online") + '">' +
+        (project.published ? "Publié" : "Brouillon") + '</span></div><p>' + escapeHTML(project.category || "Projet") + " · " +
+        escapeHTML(project.status || "Terminé") + '<br><span class="admin-access-line">' + access + '</span><br>' +
+        technologies + '</p></div><div class="admin-project-actions"><button class="small-action" type="button" data-edit="' +
+        escapeHTML(project.id) + '">Modifier</button><button class="small-action publish" type="button" data-toggle-published="' +
+        escapeHTML(project.id) + '">' + publicationLabel + '</button><button class="small-action delete" type="button" data-delete="' +
         escapeHTML(project.id) + '">Supprimer</button></div></article>';
     }).join("");
 
@@ -213,6 +241,26 @@ document.addEventListener("DOMContentLoaded", async () => {
     list.querySelectorAll("[data-delete]").forEach((button) => {
       button.addEventListener("click", () => deleteProject(button.dataset.delete));
     });
+    list.querySelectorAll("[data-toggle-published]").forEach((button) => {
+      button.addEventListener("click", () => togglePublication(button.dataset.togglePublished));
+    });
+  }
+
+  async function togglePublication(id) {
+    const project = projects.find((item) => item.id === id);
+    if (!project) return;
+    const nextValue = !project.published;
+    const button = document.querySelector('[data-toggle-published="' + CSS.escape(id) + '"]');
+    if (button) button.disabled = true;
+    const { error } = await client.from("projects").update({ published: nextValue }).eq("id", id);
+    if (error) {
+      if (button) button.disabled = false;
+      showNotice("Impossible de modifier la publication. Le projet n'a pas été changé.", true);
+      console.error("Publication update:", error);
+      return;
+    }
+    await loadAdminProjects();
+    showNotice(nextValue ? "Projet publié." : "Projet déplacé dans les brouillons.");
   }
 
   function getDownloadMime(file) {
@@ -378,7 +426,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const { error } = await client.from("projects").delete().eq("id", id);
     if (error) {
       deleteButtons.forEach((button) => { button.disabled = false; });
-      showNotice("Suppression impossible. Le projet est conservé : " + error.message, true);
+      showNotice("Suppression impossible. Le projet est conservé. Vérifie les droits et réessaie.", true);
       return;
     }
 
@@ -404,7 +452,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!value) return null;
     try {
       const url = new URL(value);
-      return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+      return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url.href : null;
     } catch {
       return null;
     }

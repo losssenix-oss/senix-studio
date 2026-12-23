@@ -55,7 +55,7 @@ create policy "Only SENIX admin can update project images" on storage.objects fo
 drop policy if exists "Only SENIX admin can delete project images" on storage.objects;
 create policy "Only SENIX admin can delete project images" on storage.objects for delete to authenticated using (bucket_id='project-images' and (select private.is_senix_admin()));
 drop policy if exists "Public can download project files" on storage.objects;
-create policy "Public can download project files" on storage.objects for select to anon, authenticated using (bucket_id='project-files');
+-- Le bucket public autorise déjà le téléchargement direct des objets. Ne pas accorder SELECT sur tous les objets : cela permettrait aussi leur listage.
 drop policy if exists "Only SENIX admin can upload project files" on storage.objects;
 create policy "Only SENIX admin can upload project files" on storage.objects for insert to authenticated with check (bucket_id='project-files' and (select private.is_senix_admin()));
 drop policy if exists "Only SENIX admin can update project files" on storage.objects;

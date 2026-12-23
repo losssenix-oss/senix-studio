@@ -29,11 +29,39 @@ async function loadProjects() {
     const description = escapeHTML(project.description || "");
     const category = escapeHTML(project.category || "Projet");
     const content = '<div class="project-info"><div class="project-meta"><span>' + category + '</span><span>SENIX / ' + title + '</span></div><h3>' + title + '</h3><p>' + description + '</p></div>';
-    return project.project_url
-      ? '<a class="project-card" href="' + escapeHTML(project.project_url) + '" target="_blank" rel="noopener noreferrer">' + image + content + '</a>'
-      : '<article class="project-card">' + image + content + '</article>';
+    return '<article class="project-card">' + image + content +
+      '<div class="project-card-action"><button class="project-details-button" type="button" data-project-id="' + escapeHTML(project.id) + '">Découvrir le projet <span>↗</span></button></div>' +
+      '</article>';
   }).join("");
+
+  grid.querySelectorAll("[data-project-id]").forEach(button => {
+    button.addEventListener("click", () => openProjectDialog(data.find(project => String(project.id) === button.dataset.projectId)));
+  });
 }
+
+function openProjectDialog(project) {
+  if (!project) return;
+  const dialog = document.querySelector("#project-dialog");
+  const media = document.querySelector("#dialog-media");
+  const demo = document.querySelector("#dialog-demo");
+  const noDemo = document.querySelector("#dialog-no-demo");
+  document.querySelector("#dialog-title").textContent = project.title || "Projet";
+  document.querySelector("#dialog-category").textContent = project.category || "Projet";
+  document.querySelector("#dialog-description").textContent = project.description || "Aucune description disponible pour le moment.";
+  media.innerHTML = project.image_url
+    ? '<img src="' + escapeHTML(project.image_url) + '" alt="' + escapeHTML(project.title) + '">'
+    : '<div class="dialog-placeholder">SENIX <span>✳</span></div>';
+  if (project.project_url) {
+    demo.href = project.project_url;
+    demo.hidden = false;
+    noDemo.hidden = true;
+  } else {
+    demo.hidden = true;
+    noDemo.hidden = false;
+  }
+  dialog.showModal();
+}
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }

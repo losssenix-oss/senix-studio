@@ -1,0 +1,29 @@
+name: Quality checks
+
+on:
+  push:
+    branches: [main, "security/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/supabase.js
+          node --check js/admin-auth.js
+          node --check js/admin.js
+          node --check js/main.js
+      - name: Run static regression tests
+        run: node --test tests/*.test.mjs

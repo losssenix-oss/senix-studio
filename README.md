@@ -31,3 +31,17 @@ Sans configuration Supabase, la vitrine s'affiche avec son état vide et l'admin
 ## Sécurité
 
 La sécurité des données repose sur les politiques Row Level Security et Storage définies dans `supabase/schema.sql`. Pour ce portfolio personnel, crée uniquement le compte administrateur prévu et garde les inscriptions publiques désactivées.
+
+## Types de projets
+
+L'administration permet de publier deux types de réalisations :
+- **Projet en ligne** : ouvre une URL publique (Netlify, Vercel, etc.).
+- **Fichier téléchargeable** : propose au visiteur un fichier hébergé dans le bucket public `project-files` (limite : 50 Mo).
+
+### Mise à niveau d'un projet Supabase existant
+
+Si le projet Supabase est déjà configuré, exécute une seule fois le fichier `supabase/migration_project_delivery.sql` dans **Supabase → SQL Editor**. Cette migration ajoute les colonnes et le bucket nécessaires sans supprimer les projets existants. Les projets déjà enregistrés restent de type « En ligne » par défaut.
+
+Pour une nouvelle installation, exécute le fichier complet `supabase/schema.sql`.
+
+Les fichiers du bucket `project-files` sont publics afin que les visiteurs puissent les télécharger. Seul le compte SENIX administrateur peut téléverser, remplacer ou supprimer les fichiers via les politiques RLS.

@@ -197,3 +197,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+
+/* Lisibilité du titre de contact : plus d'air entre les deux lignes */
+.contact-section .contact-panel h2{
+  line-height:1.18;
+}
+.contact-section .contact-panel h2 .muted{
+  display:inline-block;
+  margin-top:.08em;
+}

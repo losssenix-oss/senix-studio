@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const admin = read("../js/admin.js");
 const main = read("../js/main.js");
 const migration = read("../supabase/migration_security_hardening.sql");
+const externalMigration = read("../supabase/migration_external_project_import.sql");
 const config = read("../js/supabase.js");
 
 test("aucune clé serveur n'est intégrée au client navigateur", () => {
@@ -36,4 +37,14 @@ test("la migration ajoute index et mise à jour automatique de updated_at", () =
   assert.match(migration, /set_projects_updated_at/);
   assert.match(migration, /projects_published_created_at_idx/);
   assert.match(migration, /projects_file_path_idx/);
+});
+
+
+test("les projets Canva peuvent être intégrés sans autoriser des domaines arbitraires", () => {
+  assert.match(admin, /getCanvaEmbedUrl/);
+  assert.match(admin, /www\\.canva\\.com|www\.canva\.com/);
+  assert.match(main, /getSafeCanvaEmbedUrl/);
+  assert.match(main, /sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"/);
+  assert.match(externalMigration, /add column if not exists embed_url/);
+  assert.match(main, /project\.embed_url/);
 });

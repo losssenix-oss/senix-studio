@@ -45,7 +45,7 @@ async function loadProjects() {
   grid.innerHTML = '<p class="project-status">Chargement des projets…</p>';
   const { data, error } = await window.supabaseClient
     .from("projects")
-    .select("id,title,description,category,technologies,status,image_url,project_url,delivery_type,file_path,file_name,created_at")
+    .select("id,title,description,category,technologies,status,image_url,project_url,embed_url,delivery_type,file_path,file_name,created_at")
     .eq("published", true)
     .order("created_at", { ascending: false });
 
@@ -115,9 +115,12 @@ async function openProjectDialog(project) {
   techLine.hidden = !technologies.length;
 
   const imageUrl = getSafeHttpUrl(project.image_url);
-  media.innerHTML = imageUrl
-    ? '<img src="' + escapeHTML(imageUrl) + '" alt="' + escapeHTML(project.title || "Projet") + '">'
-    : '<div class="dialog-placeholder">SENIX <span>✳</span></div>';
+  const canvaEmbedUrl = getSafeCanvaEmbedUrl(project.embed_url);
+  media.innerHTML = canvaEmbedUrl
+    ? '<iframe class="project-embed" src="' + escapeHTML(canvaEmbedUrl) + '" title="Aperçu Canva : ' + escapeHTML(project.title || "Projet") + '" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"></iframe>'
+    : (imageUrl
+      ? '<img src="' + escapeHTML(imageUrl) + '" alt="' + escapeHTML(project.title || "Projet") + '">'
+      : '<div class="dialog-placeholder">SENIX <span>✳</span></div>');
 
   demo.hidden = true;
   demo.removeAttribute("href");
@@ -166,6 +169,19 @@ function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
+}
+
+function getSafeCanvaEmbedUrl(value) {
+  const safe = getSafeHttpUrl(value);
+  if (!safe) return null;
+  try {
+    const url = new URL(safe);
+    if (!["www.canva.com", "canva.com"].includes(url.hostname)) return null;
+    if (!/^\/design\/[A-Za-z0-9_-]+\/view$/.test(url.pathname) || url.searchParams.get("embed") !== "") return null;
+    return url.href;
+  } catch {
+    return null;
+  }
 }
 
 function getSafeHttpUrl(value) {

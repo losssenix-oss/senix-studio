@@ -62,3 +62,9 @@ body{background:var(--bg);color:var(--text)}
 .project-technologies span{padding:6px 9px;border:1px solid #dbe5f2;border-radius:20px;background:#f3f7ff;color:#315a9b;font:9px var(--mono)}
 .dialog-content .dialog-technologies{margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:#315a9b}
 .admin-tech-list{display:inline-block;margin-top:6px;color:#71829b;font:9px var(--mono)}
+
+
+/* Aperçu intégré des projets Canva */
+.project-embed{display:block;width:100%;height:100%;min-height:360px;border:0;background:#fff}
+.dialog-media:has(.project-embed){aspect-ratio:16/10;min-height:360px;overflow:hidden}
+@media(max-width:760px){.project-embed{min-height:300px}.dialog-media:has(.project-embed){min-height:300px}}

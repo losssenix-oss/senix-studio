@@ -48,6 +48,14 @@ Les formats acceptés par le formulaire sont PDF, ZIP, PNG, JPG, WEBP, TXT, CSV,
 
 Les vérifications côté navigateur améliorent l'expérience, mais ne remplacent pas l'analyse antivirus ou un contrôle serveur du contenu réel. Ne téléverse pas de fichiers sensibles ou inconnus.
 
+## Importer des créations Canva
+
+Dans l’administration, choisis « Projet en ligne » puis colle le lien de partage Canva en mode lecture. Les liens de design Canva compatibles sont affichés dans la fiche du projet, dans une intégration sécurisée. Les visiteurs doivent disposer des autorisations de partage nécessaires définies dans Canva. Les autres liens externes restent accessibles par le bouton d’ouverture.
+
+Pour proposer aussi le téléchargement, exporte le design depuis Canva (par exemple en PDF, PNG ou JPG), puis ajoute le fichier avec le type « Fichier téléchargeable ». SENIX STUDIO ne copie pas le document source Canva et ne se connecte pas au compte Canva : l’aperçu dépend du lien de partage et de la prise en charge de l’intégration par Canva.
+
+La colonne `embed_url` est ajoutée par la migration `supabase/migration_external_project_import.sql`. Exécute cette migration dans Supabase SQL Editor après le déploiement du code, avant d’enregistrer des projets Canva.
+
 ## Vérification locale
 
 Avec Node.js 22 ou supérieur :

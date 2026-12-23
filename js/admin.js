@@ -258,6 +258,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         status: $("#status").value,
         delivery_type: deliveryType,
         project_url: null,
+        embed_url: null,
         download_url: null,
         file_path: null,
         file_name: null,
@@ -278,6 +279,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           throw new Error("Le lien doit être une adresse HTTP(S) valide, sans identifiant intégré.");
         }
         payload.project_url = url.href;
+        payload.embed_url = getCanvaEmbedUrl(url);
       } else {
         payload.file_path = existing?.delivery_type === "download" ? existing.file_path : null;
         payload.file_name = existing?.delivery_type === "download" ? existing.file_name : null;
@@ -398,6 +400,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[character]);
+  }
+
+  function getCanvaEmbedUrl(url) {
+    if (url.hostname !== "www.canva.com" && url.hostname !== "canva.com") return null;
+    if (!/^\/design\/[A-Za-z0-9_-]+\/(view|edit|watch)$/.test(url.pathname)) return null;
+    const embed = new URL(url.href);
+    embed.pathname = embed.pathname.replace(/\/(edit|watch)$/, "/view");
+    embed.search = "?embed";
+    embed.hash = "";
+    return embed.href;
   }
 
   function getSafeHttpUrl(value) {

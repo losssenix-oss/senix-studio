@@ -65,3 +65,12 @@ Ouvre ensuite le site avec un serveur local, puis teste la connexion, les projet
 ## Déploiement
 
 Le site statique peut rester hébergé sur GitHub Pages. Le déploiement du code ne lance pas automatiquement la migration SQL : celle-ci doit être appliquée dans Supabase avant d'utiliser les nouveaux téléchargements privés.
+
+
+## Interface et sécurité
+
+La vitrine et l'administration utilisent une palette bleu nuit / ivoire. L'administration permet de rechercher les projets, filtrer par type, publication et avancement, trier la bibliothèque et publier/dépublier un projet directement depuis sa fiche.
+
+Les pages définissent une Content Security Policy adaptée aux ressources utilisées par le site. Les protections essentielles restent côté Supabase : Auth, liste d'administrateurs, RLS et règles Storage. Une clé publishable peut être visible dans le navigateur ; une clé secrète ou `service_role` ne doit jamais y être placée.
+
+Après toute modification de la configuration Supabase, vérifie les politiques RLS, les buckets et les paramètres Auth dans le tableau de bord. Les contrôles de type MIME du navigateur ne remplacent pas une validation du contenu côté serveur.

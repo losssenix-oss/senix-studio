@@ -1,4 +1,4 @@
-# SENIX — Portfolio
+# SENIX STUDIO
 
 Portfolio personnel construit avec HTML, CSS, JavaScript et Supabase.
 
@@ -6,42 +6,62 @@ Portfolio personnel construit avec HTML, CSS, JavaScript et Supabase.
 
 - `index.html` : portfolio public.
 - `admin/login.html` : connexion à l'espace privé.
-- `admin/dashboard.html` : gestion des projets (ajout, modification, suppression et publication).
-- `css/` : styles du site.
-- `js/` : affichage public et logique d'administration.
-- `supabase/schema.sql` : tables, règles de sécurité et stockage des images.
+- `admin/dashboard.html` : gestion des projets, publications et fichiers.
+- `css/` et `admin/admin.css` : styles publics et administration.
+- `js/` : initialisation Supabase, authentification, administration et vitrine.
+- `supabase/schema.sql` : schéma complet pour une nouvelle installation.
+- `supabase/migration_security_hardening.sql` : mise à niveau d'une installation existante.
+- `tests/` : contrôles statiques automatisés.
 
 ## Configuration Supabase
 
-1. Crée un projet Supabase.
-2. Ouvre `supabase/schema.sql` et exécute son contenu dans **SQL Editor**.
-3. Dans **Project Settings → API**, copie l'URL du projet et la clé publique (publishable/anon).
-4. Remplace les deux valeurs de démonstration dans `js/supabase.js`.
-5. Dans **Authentication → Users**, crée manuellement ton compte administrateur.
-6. Désactive les inscriptions publiques dans les paramètres Authentication.
+1. Dans Supabase, crée un utilisateur administrateur depuis **Authentication → Users**.
+2. Désactive les inscriptions publiques dans **Authentication → Settings**.
+3. Active **Leaked password protection** dans les paramètres de sécurité Auth.
+4. Dans **Project Settings → API**, copie l'URL et la clé publishable.
+5. Remplace les valeurs de démonstration dans `js/supabase.js`.
+6. Ajoute l'UUID de l'utilisateur administrateur dans `public.senix_admins` (voir la commande SQL commentée dans le schéma).
+7. Active l'authentification multifacteur pour le compte administrateur lorsque cette option est disponible dans ton projet.
 
-La clé publique Supabase est destinée à être utilisée dans le navigateur. N'ajoute jamais une clé `service_role` ou une clé secrète dans ce dépôt.
+La clé publishable est conçue pour être exposée dans le navigateur. N'ajoute jamais une clé `service_role`, une clé secrète ou un mot de passe dans ce dépôt.
 
-## Lancement
+## Mise à niveau d'une installation existante
 
-Ouvre `index.html` avec un serveur local (par exemple Live Server dans VS Code). L'espace admin se trouve à `/admin/login.html`.
+Avant toute modification de production, vérifie que tu disposes d'une sauvegarde récente de la base de données.
 
-Sans configuration Supabase, la vitrine s'affiche avec son état vide et l'administration indique qu'elle doit être configurée.
+1. Fusionne la Pull Request après revue.
+2. Ouvre `supabase/migration_security_hardening.sql`.
+3. Exécute son contenu une seule fois dans **Supabase → SQL Editor**.
+4. Vérifie dans Storage que `project-files` est bien privé et que `project-images` reste public.
+5. Teste les cas décrits dans la section Vérification.
 
-## Sécurité
+La migration conserve les projets et tente de récupérer `file_path` depuis les anciennes URL publiques. Les anciennes URL publiques de téléchargement ne doivent plus être utilisées : le site génère maintenant des liens signés de cinq minutes, uniquement pour les projets publiés.
 
-La sécurité des données repose sur les politiques Row Level Security et Storage définies dans `supabase/schema.sql`. Pour ce portfolio personnel, crée uniquement le compte administrateur prévu et garde les inscriptions publiques désactivées.
+**Important :** le bucket `project-files` devient privé. Toute ancienne URL publique directe cesse donc de fonctionner. Les fichiers actuellement présents ne sont pas supprimés.
 
 ## Types de projets
 
-L'administration permet de publier deux types de réalisations :
-- **Projet en ligne** : ouvre une URL publique (Netlify, Vercel, etc.).
-- **Fichier téléchargeable** : propose au visiteur un fichier hébergé dans le bucket public `project-files` (limite : 50 Mo).
+- **Projet en ligne** : le visiteur ouvre une URL HTTP(S), par exemple un site publié sur Netlify ou Vercel.
+- **Fichier téléchargeable** : le fichier est conservé dans un bucket privé. Une URL signée temporaire est générée seulement quand le visiteur ouvre un projet publié.
 
-### Mise à niveau d'un projet Supabase existant
+Les formats acceptés par le formulaire sont PDF, ZIP, PNG, JPG, WEBP, TXT, CSV, JSON, Markdown, HTML, CSS, JavaScript et les formats Office courants. Limite : 50 Mo pour un fichier et 5 Mo pour une image.
 
-Si le projet Supabase est déjà configuré, exécute une seule fois le fichier `supabase/migration_project_delivery.sql` dans **Supabase → SQL Editor**. Cette migration ajoute les colonnes et le bucket nécessaires sans supprimer les projets existants. Les projets déjà enregistrés restent de type « En ligne » par défaut.
+Les vérifications côté navigateur améliorent l'expérience, mais ne remplacent pas l'analyse antivirus ou un contrôle serveur du contenu réel. Ne téléverse pas de fichiers sensibles ou inconnus.
 
-Pour une nouvelle installation, exécute le fichier complet `supabase/schema.sql`.
+## Vérification locale
 
-Les fichiers du bucket `project-files` sont publics afin que les visiteurs puissent les télécharger. Seul le compte SENIX administrateur peut téléverser, remplacer ou supprimer les fichiers via les politiques RLS.
+Avec Node.js 22 ou supérieur :
+
+```bash
+node --check js/supabase.js
+node --check js/admin-auth.js
+node --check js/admin.js
+node --check js/main.js
+node --test tests/*.test.mjs
+```
+
+Ouvre ensuite le site avec un serveur local, puis teste la connexion, les projets en ligne, les projets téléchargeables, les brouillons et les opérations de suppression.
+
+## Déploiement
+
+Le site statique peut rester hébergé sur GitHub Pages. Le déploiement du code ne lance pas automatiquement la migration SQL : celle-ci doit être appliquée dans Supabase avant d'utiliser les nouveaux téléchargements privés.

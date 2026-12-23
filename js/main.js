@@ -26,7 +26,7 @@ async function loadProjects() {
   }
   grid.innerHTML = '<p class="project-status">Chargement des projets...</p>';
   const { data, error } = await window.supabaseClient.from("projects")
-    .select("id,title,description,category,image_url,project_url,created_at")
+    .select("id,title,description,category,technologies,status,image_url,project_url,created_at")
     .eq("published", true).order("created_at", { ascending: false });
   if (error) {
     console.error("Chargement des projets impossible :", error.message);
@@ -45,7 +45,12 @@ async function loadProjects() {
     const title = escapeHTML(project.title);
     const description = escapeHTML(project.description || "");
     const category = escapeHTML(project.category || "Projet");
-    const content = '<div class="project-info"><div class="project-meta"><span>' + category + '</span><span>SENIX / ' + title + '</span></div><h3>' + title + '</h3><p>' + description + '</p></div>';
+    const status = escapeHTML(project.status || "Terminé");
+    const technologies = Array.isArray(project.technologies) ? project.technologies : [];
+    const techMarkup = technologies.length
+      ? '<div class="project-technologies">' + technologies.map(tech => '<span>' + escapeHTML(tech) + '</span>').join('') + '</div>'
+      : '';
+    const content = '<div class="project-info"><div class="project-meta"><span>' + category + '</span><span>' + status + '</span></div><h3>' + title + '</h3><p>' + description + '</p>' + techMarkup + '</div>';
     return '<article class="project-card">' + image + content +
       '<div class="project-card-action"><button class="project-details-button" type="button" data-project-id="' + escapeHTML(project.id) + '">Découvrir le projet <span>↗</span></button></div>' +
       '</article>';
@@ -65,6 +70,10 @@ function openProjectDialog(project) {
   document.querySelector("#dialog-title").textContent = project.title || "Projet";
   document.querySelector("#dialog-category").textContent = project.category || "Projet";
   document.querySelector("#dialog-description").textContent = project.description || "Aucune description disponible pour le moment.";
+  const techLine = document.querySelector("#dialog-technologies");
+  const technologies = Array.isArray(project.technologies) ? project.technologies : [];
+  techLine.textContent = technologies.length ? "Technologies : " + technologies.join(" · ") : "";
+  techLine.hidden = !technologies.length;
   media.innerHTML = project.image_url
     ? '<img src="' + escapeHTML(project.image_url) + '" alt="' + escapeHTML(project.title) + '">'
     : '<div class="dialog-placeholder">SENIX <span>✳</span></div>';

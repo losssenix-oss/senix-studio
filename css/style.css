@@ -62,3 +62,22 @@ body{background:var(--bg);color:var(--text)}
 .project-technologies span{padding:6px 9px;border:1px solid #dbe5f2;border-radius:20px;background:#f3f7ff;color:#315a9b;font:9px var(--mono)}
 .dialog-content .dialog-technologies{margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:#315a9b}
 .admin-tech-list{display:inline-block;margin-top:6px;color:#71829b;font:9px var(--mono)}
+
+/* Portfolio : lisibilité et mise en valeur des réalisations */
+.section-intro{max-width:60ch;color:var(--muted);line-height:1.7;margin:0 0 2rem;font-size:1rem}
+.hero-intro,.about-copy,.skills-list p,.project-info p{line-height:1.7}
+.hero-intro{font-size:clamp(1rem,1.5vw,1.2rem)}
+.skills-list article{align-items:start}
+.project-card{overflow:hidden;border-radius:12px}
+.project-empty{border-radius:12px;padding:2rem;min-height:160px}
+.project-details-button,.dialog-demo,.contact-mail{border-radius:8px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+@media(max-width:760px){
+ .hero h1{overflow-wrap:anywhere}
+ .hero-intro{max-width:100%;font-size:1rem}
+ .skills-list p{font-size:.95rem}
+ .section-intro{font-size:.95rem}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}

@@ -37,3 +37,21 @@ test("la migration ajoute index et mise à jour automatique de updated_at", () =
   assert.match(migration, /projects_published_created_at_idx/);
   assert.match(migration, /projects_file_path_idx/);
 });
+
+
+test("le site applique une politique CSP et une politique de referrer", () => {
+  const index = read("../index.html");
+  const dashboard = read("../admin/dashboard.html");
+  assert.match(index, /Content-Security-Policy/);
+  assert.match(dashboard, /Content-Security-Policy/);
+  assert.match(dashboard, /no-referrer/);
+});
+
+test("l'administration propose recherche, filtres, tri et publication rapide", () => {
+  const dashboard = read("../admin/dashboard.html");
+  assert.match(dashboard, /project-search/);
+  assert.match(dashboard, /publication-filter/);
+  assert.match(dashboard, /status-filter/);
+  assert.match(dashboard, /sort-projects/);
+  assert.match(admin, /togglePublication/);
+});

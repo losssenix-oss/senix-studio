@@ -37,3 +37,12 @@ test("la migration ajoute index et mise à jour automatique de updated_at", () =
   assert.match(migration, /projects_published_created_at_idx/);
   assert.match(migration, /projects_file_path_idx/);
 });
+
+
+test("les projets Canva peuvent être intégrés sans autoriser des domaines arbitraires", () => {
+  assert.match(admin, /getCanvaEmbedUrl/);
+  assert.match(admin, /www\\.canva\\.com|www\.canva\.com/);
+  assert.match(main, /getSafeCanvaEmbedUrl/);
+  assert.match(main, /sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"/);
+  assert.match(migration, /embed_url/);
+});

@@ -88,6 +88,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#new-project-button").addEventListener("click", () => openForm());
   $("#cancel-form").addEventListener("click", closeForm);
   $("#delivery-type").addEventListener("change", updateDeliveryFields);
+  ["#project-url", "#github-url"].forEach((selector) => {
+    const input = $(selector);
+    input.addEventListener("paste", (event) => {
+      const pasted = event.clipboardData?.getData("text");
+      if (!pasted) return;
+      event.preventDefault();
+      input.value = cleanUrlInput(pasted);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    input.addEventListener("blur", () => {
+      input.value = cleanUrlInput(input.value);
+    });
+  });
   form.addEventListener("submit", saveProject);
 
   document.querySelectorAll("[data-filter]").forEach((button) => {
@@ -321,7 +334,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (!payload.title) throw new Error("Le titre du projet est obligatoire.");
 
-      const githubInput = $("#github-url").value.trim();
+      const githubInput = cleanUrlInput($("#github-url").value);
       if (githubInput) {
         let githubUrl;
         try { githubUrl = new URL(githubInput); } catch { throw new Error("Ajoute une URL GitHub valide."); }
@@ -332,7 +345,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       if (deliveryType === "online") {
-        const projectUrlInput = $("#project-url").value.trim();
+        const projectUrlInput = cleanUrlInput($("#project-url").value);
         if (projectUrlInput) {
           let url;
           try {
@@ -459,6 +472,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     showNotice(cleanupErrors.length
       ? "Projet supprimé, mais le nettoyage du stockage a échoué pour : " + cleanupErrors.join(" et ") + "."
       : "Projet et fichiers associés supprimés.");
+  }
+
+
+  function cleanUrlInput(value) {
+    let cleaned = String(value ?? "").trim();
+    // Extrait l'adresse d'un lien copié au format Markdown : [Titre](https://...)
+    const markdownLink = cleaned.match(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/i);
+    if (markdownLink) cleaned = markdownLink[1];
+    cleaned = cleaned.replace(/^<(.+)>$/, "$1").replace(/^[\"']+|[\"']+$/g, "").trim();
+    if (/^(www\.|[a-z0-9][a-z0-9.-]*\.[a-z]{2,})(\/|\?|#|$)/i.test(cleaned)) {
+      cleaned = "https://" + cleaned;
+    }
+    return cleaned;
   }
 
   function escapeHTML(value) {

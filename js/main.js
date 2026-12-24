@@ -181,8 +181,8 @@ function getSafeGitHubUrl(value) {
   if (!value) return null;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname.toLowerCase() === "github.com" && !url.username && !url.password && /^\\/[A-Za-z0-9-]+\\/[A-Za-z0-9._-]+\\/?$/.test(url.pathname)
-      ? "https://github.com" + url.pathname.replace(/\\/$/, "") : null;
+    return url.protocol === "https:" && url.hostname.toLowerCase() === "github.com" && !url.username && !url.password && /^\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/?$/.test(url.pathname)
+      ? "https://github.com" + url.pathname.replace(/\/$/, "") : null;
   } catch { return null; }
 }
 

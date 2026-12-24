@@ -13,6 +13,7 @@ create table if not exists public.projects (
   image_url text,
   image_path text,
   project_url text,
+  github_url text,
   download_url text,
   file_path text,
   file_name text,
@@ -25,6 +26,7 @@ alter table public.projects add column if not exists technologies text[] not nul
 alter table public.projects add column if not exists status text not null default 'Terminé';
 alter table public.projects add column if not exists delivery_type text not null default 'online';
 alter table public.projects add column if not exists download_url text;
+alter table public.projects add column if not exists github_url text;
 alter table public.projects add column if not exists file_path text;
 alter table public.projects add column if not exists file_name text;
 alter table public.projects add column if not exists updated_at timestamptz not null default now();

@@ -128,7 +128,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const hasFile = Boolean($("#current-file").dataset.path);
     $("#online-fields").hidden = type !== "online";
     $("#download-fields").hidden = type !== "download";
-    $("#project-url").required = type === "online";
+    $("#project-url").required = false;
     $("#download-file").required = type === "download" && !hasFile;
     $("#file-required-mark").textContent = hasFile ? "(facultatif si tu conserves le fichier actuel)" : "*";
   }
@@ -332,16 +332,19 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       if (deliveryType === "online") {
-        let url;
-        try {
-          url = new URL($("#project-url").value.trim());
-        } catch {
-          throw new Error("Ajoute une adresse web valide pour ce projet.");
+        const projectUrlInput = $("#project-url").value.trim();
+        if (projectUrlInput) {
+          let url;
+          try {
+            url = new URL(projectUrlInput);
+          } catch {
+            throw new Error("Ajoute une adresse web valide ou laisse le champ vide.");
+          }
+          if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+            throw new Error("Le lien doit être une adresse HTTP(S) valide, sans identifiant intégré.");
+          }
+          payload.project_url = url.href;
         }
-        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
-          throw new Error("Le lien doit être une adresse HTTP(S) valide, sans identifiant intégré.");
-        }
-        payload.project_url = url.href;
       } else {
         payload.file_path = existing?.delivery_type === "download" ? existing.file_path : null;
         payload.file_name = existing?.delivery_type === "download" ? existing.file_name : null;

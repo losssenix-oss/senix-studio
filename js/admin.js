@@ -144,6 +144,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("#status").value = project?.status || "Terminé";
     $("#delivery-type").value = project?.delivery_type || "online";
     $("#project-url").value = project?.project_url || "";
+    $("#github-url").value = project?.github_url || "";
     $("#published").checked = project ? Boolean(project.published) : true;
     $("#current-file").hidden = !project?.file_path;
     $("#current-file").textContent = project?.file_name ? "Fichier actuel : " + project.file_name : "";
@@ -190,7 +191,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const publicationMatches = publicationFilter === "all" ||
         (publicationFilter === "published" ? Boolean(project.published) : !project.published);
       const statusMatches = statusFilter === "all" || (project.status || "Terminé") === statusFilter;
-      const searchable = [project.title, project.description, project.category,
+      const searchable = [project.title, project.description, project.category, project.github_url,
         ...(Array.isArray(project.technologies) ? project.technologies : [])]
         .join(" ").toLocaleLowerCase("fr");
       return typeMatches && publicationMatches && statusMatches &&
@@ -217,6 +218,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const access = isDownload
         ? escapeHTML(project.file_name || "Fichier non défini")
         : escapeHTML(project.project_url || "Lien non défini");
+      const githubAccess = getSafeGitHubUrl(project.github_url);
+      const githubLine = githubAccess
+        ? '<br><a class="admin-access-line" href="' + escapeHTML(githubAccess) + '" target="_blank" rel="noopener noreferrer">Dépôt GitHub ↗</a>'
+        : "";
       const technologies = Array.isArray(project.technologies) && project.technologies.length
         ? '<span class="admin-tech-list">' + escapeHTML(project.technologies.join(" · ")) + '</span>' : "";
       const publicationLabel = project.published ? "Dépublier" : "Publier";
@@ -225,7 +230,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         '</h3><span class="type-badge ' + (isDownload ? "download" : "online") + '">' + type +
         '</span><span class="type-badge ' + (project.published ? "download" : "online") + '">' +
         (project.published ? "Publié" : "Brouillon") + '</span></div><p>' + escapeHTML(project.category || "Projet") + " · " +
-        escapeHTML(project.status || "Terminé") + '<br><span class="admin-access-line">' + access + '</span><br>' +
+        escapeHTML(project.status || "Terminé") + '<br><span class="admin-access-line">' + access + '</span>' + githubLine + '<br>' +
         technologies + '</p></div><div class="admin-project-actions"><button class="small-action" type="button" data-edit="' +
         escapeHTML(project.id) + '">Modifier</button><button class="small-action publish" type="button" data-toggle-published="' +
         escapeHTML(project.id) + '">' + publicationLabel + '</button><button class="small-action delete" type="button" data-delete="' +
@@ -306,6 +311,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         status: $("#status").value,
         delivery_type: deliveryType,
         project_url: null,
+        github_url: null,
         download_url: null,
         file_path: null,
         file_name: null,
@@ -314,6 +320,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       };
 
       if (!payload.title) throw new Error("Le titre du projet est obligatoire.");
+
+      const githubInput = $("#github-url").value.trim();
+      if (githubInput) {
+        let githubUrl;
+        try { githubUrl = new URL(githubInput); } catch { throw new Error("Ajoute une URL GitHub valide."); }
+        if (githubUrl.protocol !== "https:" || githubUrl.hostname.toLowerCase() !== "github.com" || githubUrl.username || githubUrl.password || !/^\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/?$/.test(githubUrl.pathname)) {
+          throw new Error("Le lien doit pointer vers un dépôt GitHub au format https://github.com/utilisateur/depot.");
+        }
+        payload.github_url = "https://github.com" + githubUrl.pathname.replace(/\\/$/, "");
+      }
 
       if (deliveryType === "online") {
         let url;
@@ -446,6 +462,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[character]);
+  }
+
+  function getSafeGitHubUrl(value) {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && url.hostname.toLowerCase() === "github.com" && !url.username && !url.password && /^\\/[A-Za-z0-9-]+\\/[A-Za-z0-9._-]+\\/?$/.test(url.pathname)
+        ? "https://github.com" + url.pathname.replace(/\\/$/, "") : null;
+    } catch { return null; }
   }
 
   function getSafeHttpUrl(value) {

@@ -45,7 +45,7 @@ async function loadProjects() {
   grid.innerHTML = '<p class="project-status">Chargement des projets…</p>';
   const { data, error } = await window.supabaseClient
     .from("projects")
-    .select("id,title,description,category,technologies,status,image_url,project_url,delivery_type,file_path,file_name,created_at")
+    .select("id,title,description,category,technologies,status,image_url,project_url,github_url,delivery_type,file_path,file_name,created_at")
     .eq("published", true)
     .order("created_at", { ascending: false });
 
@@ -103,6 +103,7 @@ async function openProjectDialog(project) {
   const media = document.querySelector("#dialog-media");
   const demo = document.querySelector("#dialog-demo");
   const download = document.querySelector("#dialog-download");
+  const github = document.querySelector("#dialog-github");
   const noDemo = document.querySelector("#dialog-no-demo");
 
   document.querySelector("#dialog-title").textContent = project.title || "Projet";
@@ -123,7 +124,15 @@ async function openProjectDialog(project) {
   demo.removeAttribute("href");
   download.hidden = true;
   download.removeAttribute("href");
+  github.hidden = true;
+  github.removeAttribute("href");
   noDemo.hidden = true;
+
+  const safeGitHubUrl = getSafeGitHubUrl(project.github_url);
+  if (safeGitHubUrl) {
+    github.href = safeGitHubUrl;
+    github.hidden = false;
+  }
 
   if (project.delivery_type === "download") {
     noDemo.textContent = "Préparation du téléchargement…";
@@ -166,6 +175,15 @@ function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
+}
+
+function getSafeGitHubUrl(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.toLowerCase() === "github.com" && !url.username && !url.password && /^\\/[A-Za-z0-9-]+\\/[A-Za-z0-9._-]+\\/?$/.test(url.pathname)
+      ? "https://github.com" + url.pathname.replace(/\\/$/, "") : null;
+  } catch { return null; }
 }
 
 function getSafeHttpUrl(value) {

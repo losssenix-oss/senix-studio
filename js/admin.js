@@ -477,6 +477,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function cleanUrlInput(value) {
     let cleaned = String(value ?? "").trim();
+    // Retire les échappements Markdown présents dans certains copier-coller.
+    cleaned = cleaned.replace(/\\([():])/g, "$1");
     // Extrait l'adresse d'un lien copié au format Markdown : [Titre](https://...)
     const markdownLink = cleaned.match(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/i);
     if (markdownLink) cleaned = markdownLink[1];

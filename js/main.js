@@ -99,6 +99,15 @@ async function loadProjects() {
 async function openProjectDialog(project) {
   if (!project) return;
 
+  // Pour un projet en ligne, ouvrir directement le site renseigné dans l'administration.
+  if (project.delivery_type !== "download") {
+    const directProjectUrl = getSafeHttpUrl(project.project_url);
+    if (directProjectUrl) {
+      window.open(directProjectUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+  }
+
   const dialog = document.querySelector("#project-dialog");
   const media = document.querySelector("#dialog-media");
   const demo = document.querySelector("#dialog-demo");

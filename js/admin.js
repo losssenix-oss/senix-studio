@@ -328,7 +328,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (githubUrl.protocol !== "https:" || githubUrl.hostname.toLowerCase() !== "github.com" || githubUrl.username || githubUrl.password || !/^\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/?$/.test(githubUrl.pathname)) {
           throw new Error("Le lien doit pointer vers un dépôt GitHub au format https://github.com/utilisateur/depot.");
         }
-        payload.github_url = "https://github.com" + githubUrl.pathname.replace(/\\/$/, "");
+        payload.github_url = "https://github.com" + githubUrl.pathname.replace(/\/$/, "");
       }
 
       if (deliveryType === "online") {
@@ -468,8 +468,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!value) return null;
     try {
       const url = new URL(value);
-      return url.protocol === "https:" && url.hostname.toLowerCase() === "github.com" && !url.username && !url.password && /^\\/[A-Za-z0-9-]+\\/[A-Za-z0-9._-]+\\/?$/.test(url.pathname)
-        ? "https://github.com" + url.pathname.replace(/\\/$/, "") : null;
+      return url.protocol === "https:" && url.hostname.toLowerCase() === "github.com" && !url.username && !url.password && /^\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/?$/.test(url.pathname)
+        ? "https://github.com" + url.pathname.replace(/\/$/, "") : null;
     } catch { return null; }
   }
 

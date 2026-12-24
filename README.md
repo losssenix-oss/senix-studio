@@ -29,11 +29,10 @@ La clé publishable est conçue pour être exposée dans le navigateur. N'ajoute
 
 Avant toute modification de production, vérifie que tu disposes d'une sauvegarde récente de la base de données.
 
-1. Fusionne la Pull Request après revue.
-2. Ouvre `supabase/migration_security_hardening.sql`.
-3. Exécute son contenu une seule fois dans **Supabase → SQL Editor**.
-4. Vérifie dans Storage que `project-files` est bien privé et que `project-images` reste public.
-5. Teste les cas décrits dans la section Vérification.
+1. Ouvre `supabase/migration_security_hardening.sql` et exécute son contenu une seule fois dans **Supabase → SQL Editor** si cette migration de sécurité n'a pas déjà été appliquée.
+2. Ouvre `supabase/migration_add_github_url.sql` et exécute son contenu dans **Supabase → SQL Editor** pour ajouter la colonne des liens GitHub.
+3. Vérifie dans Storage que `project-files` est bien privé et que `project-images` reste public.
+4. Teste les cas décrits dans la section Vérification.
 
 La migration conserve les projets et tente de récupérer `file_path` depuis les anciennes URL publiques. Les anciennes URL publiques de téléchargement ne doivent plus être utilisées : le site génère maintenant des liens signés de cinq minutes, uniquement pour les projets publiés.
 
@@ -44,7 +43,7 @@ La migration conserve les projets et tente de récupérer `file_path` depuis les
 - **Projet en ligne** : le visiteur ouvre une URL HTTP(S), par exemple un site publié sur Netlify ou Vercel.
 - **Fichier téléchargeable** : le fichier est conservé dans un bucket privé. Une URL signée temporaire est générée seulement quand le visiteur ouvre un projet publié.
 
-Les formats acceptés par le formulaire sont PDF, ZIP, PNG, JPG, WEBP, TXT, CSV, JSON, Markdown, HTML, CSS, JavaScript et les formats Office courants. Limite : 50 Mo pour un fichier et 5 Mo pour une image.
+Chaque projet peut aussi contenir un lien facultatif vers un dépôt GitHub public, au format `https://github.com/utilisateur/depot`. Ce lien est affiché dans la fiche du projet sur le portfolio.\n\nLes formats acceptés par le formulaire sont PDF, ZIP, PNG, JPG, WEBP, TXT, CSV, JSON, Markdown, HTML, CSS, JavaScript et les formats Office courants. Limite : 50 Mo pour un fichier et 5 Mo pour une image.
 
 Les vérifications côté navigateur améliorent l'expérience, mais ne remplacent pas l'analyse antivirus ou un contrôle serveur du contenu réel. Ne téléverse pas de fichiers sensibles ou inconnus.
 
